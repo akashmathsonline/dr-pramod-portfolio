@@ -3,17 +3,17 @@ import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import PageHero from '../components/PageHero.astro';
 import Footer from '../components/Footer.astro';
-import { getGalleryPhotos, urlFor } from '../lib/sanity';
+import { getGalleryPhotos } from '../lib/supabase';
 
 const rawPhotos = await getGalleryPhotos();
 
 const photos = rawPhotos.map((photo: any) => ({
-  id: photo._id,
+  id: photo.id,
   title: photo.title,
   category: photo.category || 'General',
   date: photo.date || '2024-2025',
   description: photo.description || 'Milestones of dedication and excellence in Indian Education.',
-  src: photo.imageUrl || (photo.image ? urlFor(photo.image).width(1200).url() : 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjvoFHRj29vO2fQq6KMHHDpeLlL-InpJu7i2iMAkx-VUSw9vepjpeK3FxVrVtGIORUrFB3dQ3O03goEgj5f2QkugOtA0XXT0dbxohssJsvECRdBbidEVOnX0FTIKYNwAm_Jvr-Ybiv8Ah0mZ8N63-ZvhuOMrHeFRHVAFvzttofqYOqomlVXcEHDysy0VQE/s1600/WhatsApp%20Image%202026-09-02%20at%2015.41.22.jpeg')
+  src: photo.image_url || 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjvoFHRj29vO2fQq6KMHHDpeLlL-InpJu7i2iMAkx-VUSw9vepjpeK3FxVrVtGIORUrFB3dQ3O03goEgj5f2QkugOtA0XXT0dbxohssJsvECRdBbidEVOnX0FTIKYNwAm_Jvr-Ybiv8Ah0mZ8N63-ZvhuOMrHeFRHVAFvzttofqYOqomlVXcEHDysy0VQE/s1600/WhatsApp%20Image%202026-09-02%20at%2015.41.22.jpeg'
 }));
 
 const categories = [

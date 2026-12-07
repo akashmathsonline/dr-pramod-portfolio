@@ -3,28 +3,31 @@ import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import PageHero from '../components/PageHero.astro';
 import Footer from '../components/Footer.astro';
+import { getSiteSettings } from '../lib/supabase';
+
+const settings = await getSiteSettings();
 
 const contactInfo = [
   {
     icon: 'email',
     label: 'Email',
-    value: 'dkpramodkumar@gmail.com',
-    href: 'mailto:dkpramodkumar@gmail.com',
-    description: 'For academic collaborations & speaking'
+    value: settings.contact_email,
+    href: `mailto:${settings.contact_email}`,
+    description: settings.contact_email_note
   },
   {
     icon: 'phone',
     label: 'Phone',
-    value: '+91 99737 15354',
-    href: 'tel:+919973715354',
-    description: 'Available 9 AM - 6 PM IST'
+    value: settings.contact_phone,
+    href: `tel:${settings.contact_phone.replace(/\s+/g, '')}`,
+    description: settings.contact_phone_note
   },
   {
     icon: 'location',
     label: 'Office',
-    value: 'Sainik School Nalanda',
-    href: 'https://maps.google.com/?q=Sainik+School+Nalanda',
-    description: 'Village Nanand, PO Pawapuri, Bihar - 803115'
+    value: settings.contact_office,
+    href: settings.contact_map_url,
+    description: settings.contact_address
   },
 ];
 ---

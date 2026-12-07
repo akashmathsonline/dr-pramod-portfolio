@@ -11,20 +11,23 @@ import Pillars from '../components/Pillars.astro';
 import Research from '../components/Research.astro';
 import Video from '../components/Video.astro';
 import Footer from '../components/Footer.astro';
+import { getHomePageData } from '../lib/supabase';
+
+const { settings, stats, timeline, awards, pillars, publications } = await getHomePageData();
 ---
 
-<Layout title="Dr. Pramod Kumar - Senior Master, Sainik School Nalanda | National Teachers' Awardee 2025">
+<Layout title={`${settings.site_name} - Senior Master, Sainik School Nalanda | National Teachers' Awardee 2025`}>
   <Navbar />
   <main>
-    <Hero />
-    <StatsStrip />
-    <About />
-    <Timeline />
-    <Awards />
-    <Pillars />
-    <Research />
-    <Video />
+    <Hero settings={settings} />
+    <StatsStrip stats={stats} />
+    <About settings={settings} />
+    <Timeline settings={settings} milestones={timeline} />
+    <Awards settings={settings} awards={awards} />
+    <Pillars settings={settings} pillars={pillars} />
+    <Research settings={settings} papers={publications} />
+    <Video settings={settings} />
   </main>
-  <Footer />
+  <Footer settings={settings} />
   <ScrollReveal />
 </Layout>

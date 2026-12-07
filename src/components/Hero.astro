@@ -1,5 +1,6 @@
 ---
-// Hero Component with Presidential Citation Badge & Defence Honors
+import { defaultSiteSettings } from '../lib/supabase';
+const { settings = defaultSiteSettings } = Astro.props;
 ---
 
 <section class="relative min-h-screen flex items-center bg-gradient-to-br from-navy-950 via-navy-900 to-navy-950 overflow-hidden pt-32 pb-24">
@@ -28,42 +29,37 @@
           <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-gold-500"></span>
         </span>
         <span class="text-gold-400 text-xs font-bold tracking-widest uppercase">
-          National Teachers' Award 2025 • President of India
+          {settings.hero_pill}
         </span>
       </div>
 
       <!-- Main Heading -->
       <h1 class="font-serif text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-[1.12]">
-        Unlocking Potential,
+        {settings.hero_title_line1}
         <br />
         <span class="italic text-transparent bg-clip-text bg-gradient-to-r from-gold-300 via-gold-400 to-gold-600">
-          Changing Lives.
+          {settings.hero_title_highlight}
         </span>
       </h1>
 
       <!-- Subtitle Description -->
       <p class="text-lg md:text-xl text-slate-300 leading-relaxed max-w-2xl font-light">
-        Senior Master & Head of Department, Life Science at 
-        <span class="text-white font-medium border-b border-gold-500/40">Sainik School Nalanda</span> 
-        (Ministry of Defence, Govt. of India). 
-        With over <span class="text-gold-400 font-semibold">28+ years</span> 
-        of inspiring scientific minds and mentoring 
-        <span class="text-gold-400 font-semibold">2.5 Lakh+ educators</span> across India.
+        {settings.hero_subtitle}
       </p>
 
       <!-- Credentials Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs text-slate-300">
         <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
           <span class="w-2 h-2 rounded-full bg-gold-400"></span>
-          <span>Ph.D. & Double Gold Medalist</span>
+          <span>{settings.hero_cred_1}</span>
         </div>
         <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
           <span class="w-2 h-2 rounded-full bg-gold-400"></span>
-          <span>168+ Cadets into NDA</span>
+          <span>{settings.hero_cred_2}</span>
         </div>
         <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
           <span class="w-2 h-2 rounded-full bg-gold-400"></span>
-          <span>CBSE & NCERT Master Trainer</span>
+          <span>{settings.hero_cred_3}</span>
         </div>
       </div>
 
@@ -115,21 +111,21 @@
         <!-- Portrait Container -->
         <div class="relative rounded-3xl overflow-hidden border-2 border-gold-500/30 shadow-2xl shadow-black/70 bg-navy-950">
           <img 
-            src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjvoFHRj29vO2fQq6KMHHDpeLlL-InpJu7i2iMAkx-VUSw9vepjpeK3FxVrVtGIORUrFB3dQ3O03goEgj5f2QkugOtA0XXT0dbxohssJsvECRdBbidEVOnX0FTIKYNwAm_Jvr-Ybiv8Ah0mZ8N63-ZvhuOMrHeFRHVAFvzttofqYOqomlVXcEHDysy0VQE/s1600/WhatsApp%20Image%202026-09-02%20at%2015.41.22.jpeg" 
-            alt="Dr. Pramod Kumar - National Teachers' Awardee 2025" 
+            src={settings.hero_image_url} 
+            alt={`${settings.hero_portrait_title} - ${settings.hero_portrait_subtitle}`} 
             class="w-full h-auto object-cover"
           />
           
           <!-- Bottom Overlay with Name & Official Title -->
           <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-navy-950 via-navy-950/85 to-transparent">
             <p class="font-serif text-2xl md:text-3xl text-white font-bold leading-tight">
-              Dr. Pramod Kumar
+              {settings.hero_portrait_title}
             </p>
             <p class="text-gold-400 text-xs font-semibold tracking-wider uppercase mt-1">
-              National Teachers' Awardee 2025 • Govt. of India
+              {settings.hero_portrait_subtitle}
             </p>
             <p class="text-slate-400 text-xs mt-0.5">
-              Senior Master, Sainik School Nalanda
+              {settings.hero_portrait_org}
             </p>
           </div>
         </div>
@@ -138,11 +134,10 @@
         <div class="absolute -bottom-6 -left-6 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-200 hidden sm:block">
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 rounded-xl bg-navy-950 flex items-center justify-center border border-gold-500/40">
-              <span class="text-gold-400 font-bold text-lg">28+</span>
+              <span class="text-gold-400 font-bold text-lg">{settings.hero_badge_years}</span>
             </div>
             <div>
-              <p class="text-navy-950 font-bold text-sm leading-tight">Years of</p>
-              <p class="text-slate-500 text-xs uppercase tracking-wider">Dedication</p>
+              <p class="text-navy-950 font-bold text-sm leading-tight">{settings.hero_badge_years_label}</p>
             </div>
           </div>
         </div>
@@ -151,8 +146,7 @@
         <div class="absolute -top-4 -right-4 bg-navy-900/90 backdrop-blur-md rounded-2xl px-4 py-2.5 shadow-2xl border border-gold-500/40 hidden sm:block">
           <div class="flex items-center gap-2 text-xs">
             <span class="w-2 h-2 rounded-full bg-gold-400"></span>
-            <span class="text-white font-bold">168+ Cadets</span>
-            <span class="text-slate-400">into NDA</span>
+            <span class="text-white font-bold">{settings.hero_badge_nda}</span>
           </div>
         </div>
 

@@ -3,19 +3,19 @@ import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import PageHero from '../components/PageHero.astro';
 import Footer from '../components/Footer.astro';
-import { getBlogPosts } from '../lib/sanity';
+import { getBlogPosts } from '../lib/supabase';
 
 const rawArticles = await getBlogPosts();
 
 const articles = rawArticles.map((article: any) => ({
-  id: article._id,
+  id: article.id,
   title: article.title,
   language: article.language || (article.title && /[\u0900-\u097F]/.test(article.title) ? 'Hindi' : 'English'),
   category: article.category || 'Education',
   excerpt: article.excerpt || '',
   content: article.content || article.excerpt || '',
-  publishedAt: article.publishedAt || '2025-09-05',
-  readTime: article.readTime || (article.language === 'Hindi' ? '4 मिनट' : '4 min read')
+  publishedAt: article.published_at || article.publishedAt || '2025-09-05',
+  readTime: article.read_time || article.readTime || (article.language === 'Hindi' ? '4 मिनट' : '4 min read')
 }));
 ---
 

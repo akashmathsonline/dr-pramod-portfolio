@@ -4,6 +4,8 @@ import Navbar from '../components/Navbar.astro';
 import PageHero from '../components/PageHero.astro';
 import Footer from '../components/Footer.astro';
 
+import { getPublications } from '../lib/supabase';
+
 const categories = [
   { name: 'All', key: 'all' },
   { name: 'Ecology', key: 'ecology' },
@@ -12,22 +14,15 @@ const categories = [
   { name: 'Other', key: 'other' },
 ];
 
-const papers = [
-  { n: 1, title: 'Birth order and academic performance', journal: 'International Journal of Education for the Future', issn: '2394-9902', year: '2019', category: 'psychology' },
-  { n: 2, title: 'Management techniques of aquaculture and harvesting in context of carrying capacity of fresh water ponds', journal: 'Uttar Pradesh Journal of Zoology', issn: '0256-971X', year: '2018', category: 'ecology' },
-  { n: 3, title: 'Studies of distribution in time and space of the periphyton on ponds of Nalanda (Bihar)', journal: 'Uttar Pradesh Journal of Zoology', issn: '0256-971X', year: '2017', category: 'ecology' },
-  { n: 4, title: 'Planktonic primary productivity of fresh water ponds in Tirhut region (North Bihar)', journal: 'Uttar Pradesh Journal of Zoology', issn: '0256-971X', year: '2017', category: 'ecology' },
-  { n: 5, title: 'Study of some aspects of ecology of certain fish ponds in relation to seasonal variation in Physico-chemical characters', journal: 'Uttar Pradesh Journal of Zoology', issn: '0256-971X', year: '2016', category: 'ecology' },
-  { n: 6, title: 'Studies on the seasonal variation in Macrophytic Population and its impact on Fish production in the ponds of South Bihar', journal: 'Aegaeum Journal', issn: '0776-3808', year: '2020', category: 'ecology' },
-  { n: 7, title: 'A study on relation between Need for Achievement and Sibling distance in Adolescent Learners', journal: 'Aegaeum Journal', issn: '0776-3808', year: '2020', category: 'psychology' },
-  { n: 8, title: 'A study on significant variation in Need of Affiliation with Sibling-distance in Adolescents', journal: 'Aegaeum Journal', issn: '0776-3808', year: '2020', category: 'psychology' },
-  { n: 9, title: 'A study on usefulness of ICT for Teachers and Students in teaching Science subjects at the school level', journal: 'Aegaeum Journal', issn: '0776-3808', year: '2021', category: 'ict' },
-  { n: 10, title: 'Study on relation between Birth Order and Personality', journal: 'Aegaeum Journal', issn: '0776-3808', year: '2021', category: 'psychology' },
-  { n: 11, title: 'Science and technology as a tool for promoting peace', journal: 'Proceedings of Intl. Conference on Holistic Development', issn: '978-93-9235-718-5', year: '2022', category: 'other' },
-  { n: 12, title: 'A study of usefulness of ICT for teachers and students in teaching-learning process of science subject', journal: 'Aegaeum Journal', issn: '0776-3808', year: '2021', category: 'ict' },
-  { n: 13, title: 'Use of bio-fertilizers maintains the nutritional value of crop', journal: 'E-journal of VB University, Hazaribagh', issn: 'Refereed', year: '2020', category: 'ecology' },
-  { n: 14, title: 'ICT as important tool for teachers undergoing training in Training Colleges of India', journal: 'Proceedings of Intl. Conference', issn: '978-93-9235-718-5', year: '2022', category: 'ict' },
-];
+const rawPapers = await getPublications();
+const papers = rawPapers.map((p: any, idx: number) => ({
+  n: idx + 1,
+  title: p.title,
+  journal: p.journal,
+  issn: p.issn,
+  year: p.year,
+  category: p.category || 'other',
+}));
 ---
 
 <Layout title="Publications - Dr. Pramod Kumar">

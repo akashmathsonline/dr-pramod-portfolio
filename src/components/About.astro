@@ -1,12 +1,8 @@
 ---
-const highlights = [
-  'Senior Master (Training) & HOD, Life Science — Sainik School Nalanda',
-  'Mentored 168+ Cadets into NDA & Armed Forces',
-  'Ph.D. in Zoology & Educational Psychology',
-  'CBSE & NCERT Certified Counsellor (MANODARPAN)',
-  'Regional Mentor of Change — NITI Aayog, Atal Innovation Mission',
-  'Secretary, Vigyan Bharti Bihar',
-];
+import { defaultSiteSettings } from '../lib/supabase';
+const { settings = defaultSiteSettings } = Astro.props;
+const highlights: string[] = settings.about_highlights || defaultSiteSettings.about_highlights;
+const paragraphs: string[] = settings.about_paragraphs || defaultSiteSettings.about_paragraphs;
 ---
 
 <section id="about" class="relative bg-[#FAFAF7] py-24 px-6 lg:px-10">
@@ -20,23 +16,22 @@ const highlights = [
       </div>
       
       <h2 class="font-serif text-4xl lg:text-5xl font-bold text-navy-900 leading-tight mb-6">
-        A Legacy of <span class="italic text-royal-500">Educational Excellence</span>
+        {settings.about_heading}
       </h2>
       
       <p class="text-lg text-slate-600 leading-relaxed mb-8">
-        For over <span class="text-navy-900 font-semibold">28 years</span>, Dr. Pramod Kumar has been shaping India's future 
-        — one student, one teacher, one institution at a time.
+        {settings.about_summary}
       </p>
 
       <div class="flex items-center gap-6 pt-6 border-t border-slate-200">
         <div>
-          <p class="font-serif text-3xl font-bold text-navy-900">2.5L+</p>
-          <p class="text-xs text-slate-500 uppercase tracking-wider mt-1">Teachers Trained</p>
+          <p class="font-serif text-3xl font-bold text-navy-900">{settings.about_stat1_value}</p>
+          <p class="text-xs text-slate-500 uppercase tracking-wider mt-1">{settings.about_stat1_label}</p>
         </div>
         <div class="w-px h-12 bg-slate-200"></div>
         <div>
-          <p class="font-serif text-3xl font-bold text-navy-900">168+</p>
-          <p class="text-xs text-slate-500 uppercase tracking-wider mt-1">NDA Cadets</p>
+          <p class="font-serif text-3xl font-bold text-navy-900">{settings.about_stat2_value}</p>
+          <p class="text-xs text-slate-500 uppercase tracking-wider mt-1">{settings.about_stat2_label}</p>
         </div>
       </div>
     </div>
@@ -46,23 +41,9 @@ const highlights = [
       
       <!-- Bio Paragraphs -->
       <div class="space-y-5 text-slate-600 leading-relaxed text-lg">
-        <p>
-          Dr. Pramod Kumar is a distinguished educator, counsellor, and administrator serving as 
-          <span class="text-navy-900 font-semibold">Senior Master (Training) & Head of Department, Life Science</span> 
-          at Sainik School Nalanda under the Ministry of Defence, Government of India.
-        </p>
-        <p>
-          An alumnus of B.R.A. Bihar University with a <span class="text-navy-900 font-semibold">Gold Medal in M.Sc. Zoology</span> 
-          and <span class="text-navy-900 font-semibold">M.A. Education</span>, he holds a Ph.D. in both 
-          Zoology and Educational Psychology. His pioneering work bridges the gap between 
-          scientific pedagogy and student wellbeing.
-        </p>
-        <p>
-          A recipient of the prestigious <span class="text-gold-600 font-semibold">National Teachers' Award 2025</span> 
-          conferred by the Hon'ble President of India, Dr. Kumar has trained over 2.5 lakh teachers 
-          nationwide through CBSE's Capacity Building Programmes, and represents India at 
-          international education forums including UNESCO's Global Inclusive Schools Forum in Paris (2024).
-        </p>
+        {paragraphs.map((p) => (
+          <p>{p}</p>
+        ))}
       </div>
 
       <!-- Highlights List -->

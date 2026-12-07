@@ -1,0 +1,591 @@
+---
+const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || '';
+const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Dr. Pramod Kumar Portfolio</title>
+  <script is:inline src="https://cdn.tailwindcss.com"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .tab-btn.active {
+      background-color: #0b192c;
+      color: #f59e0b;
+      border-color: #0b192c;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden px-5 py-3 rounded-xl shadow-2xl text-sm font-semibold text-white transition-all"></div>
+
+  <!-- Setup Warning (if env vars missing) -->
+  <div id="env-warning" class="hidden max-w-xl mx-auto mt-16 p-8 bg-white rounded-2xl shadow-lg border border-amber-200">
+    <h1 class="text-2xl font-bold text-slate-900 mb-2">Supabase Not Configured Yet</h1>
+    <p class="text-sm text-slate-600 mb-4">
+      Please add <code class="bg-slate-100 px-1.5 py-0.5 rounded">PUBLIC_SUPABASE_URL</code> and
+      <code class="bg-slate-100 px-1.5 py-0.5 rounded">PUBLIC_SUPABASE_ANON_KEY</code> to your
+      <code class="bg-slate-100 px-1.5 py-0.5 rounded">.env</code> file (and Vercel Environment Variables), then refresh this page.
+    </p>
+    <a href="/" class="inline-block px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium">← Back to Website</a>
+  </div>
+
+  <!-- Login Screen -->
+  <div id="login-screen" class="hidden min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 mx-auto rounded-full bg-slate-900 text-amber-400 font-serif font-bold text-xl flex items-center justify-center mb-3 border-2 border-amber-400">
+          PK
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Senior Master Admin</h1>
+        <p class="text-sm text-slate-500 mt-1">Sign in to edit portfolio content & publish live</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Email</label>
+          <input id="login-email" type="email" required placeholder="admin@example.com"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm" />
+        </div>
+        <button type="submit" id="login-btn"
+          class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm transition cursor-pointer">
+          Sign In to Dashboard
+        </button>
+      </form>
+      <div class="mt-6 text-center">
+        <a href="/" class="text-xs text-slate-500 hover:text-slate-800">← Return to Public Website</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="dashboard-screen" class="hidden">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-slate-900 text-amber-400 font-bold flex items-center justify-center border border-amber-400">PK</div>
+          <div>
+            <h1 class="text-lg font-bold text-slate-900 leading-tight">Portfolio CMS Dashboard</h1>
+            <p id="user-email-badge" class="text-xs text-slate-500"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="/" target="_blank"
+            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs uppercase tracking-wider transition">
+            View Live Site ↗
+          </a>
+          <button id="logout-btn" type="button"
+            class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs uppercase tracking-wider cursor-pointer">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs Bar -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap gap-2">
+        <button data-tab="hero" class="tab-btn active px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 cursor-pointer">Hero & Profile</button>
+        <button data-tab="about" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">About & Bio</button>
+        <button data-tab="stats" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Stats Strip</button>
+        <button data-tab="timeline" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Timeline</button>
+        <button data-tab="awards" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Awards</button>
+        <button data-tab="pillars" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Pillars</button>
+        <button data-tab="publications" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Publications</button>
+        <button data-tab="gallery" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Gallery</button>
+        <button data-tab="blog" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Blog Articles</button>
+        <button data-tab="contact" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white cursor-pointer">Video & Contact</button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+      <!-- TAB: HERO -->
+      <section id="tab-hero" class="tab-panel bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b pb-4">
+          <div>
+            <h2 class="text-lg font-bold">Hero & Portrait Settings</h2>
+            <p class="text-xs text-slate-500">Top banner, main headline, photo, and credential badges.</p>
+          </div>
+          <button onclick="saveSiteSettings('hero')" class="px-5 py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer hover:bg-slate-800">
+            Save Changes
+          </button>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div><label class="lbl">Site Name</label><input id="f_site_name" class="inp" /></div>
+          <div><label class="lbl">Tagline</label><input id="f_site_tagline" class="inp" /></div>
+          <div class="md:col-span-2"><label class="lbl">Top Award Pill</label><input id="f_hero_pill" class="inp" /></div>
+          <div><label class="lbl">Headline Line 1</label><input id="f_hero_title_line1" class="inp" /></div>
+          <div><label class="lbl">Headline Highlight (Gold)</label><input id="f_hero_title_highlight" class="inp" /></div>
+          <div class="md:col-span-2"><label class="lbl">Hero Subtitle</label><textarea id="f_hero_subtitle" rows="3" class="inp"></textarea></div>
+          <div><label class="lbl">Credential 1</label><input id="f_hero_cred_1" class="inp" /></div>
+          <div><label class="lbl">Credential 2</label><input id="f_hero_cred_2" class="inp" /></div>
+          <div><label class="lbl">Credential 3</label><input id="f_hero_cred_3" class="inp" /></div>
+          <div><label class="lbl">Portrait Title</label><input id="f_hero_portrait_title" class="inp" /></div>
+          <div><label class="lbl">Portrait Subtitle</label><input id="f_hero_portrait_subtitle" class="inp" /></div>
+          <div><label class="lbl">Portrait Organization</label><input id="f_hero_portrait_org" class="inp" /></div>
+          <div><label class="lbl">Floating Years Number</label><input id="f_hero_badge_years" class="inp" /></div>
+          <div><label class="lbl">Floating Years Label</label><input id="f_hero_badge_years_label" class="inp" /></div>
+          <div><label class="lbl">Floating NDA Badge</label><input id="f_hero_badge_nda" class="inp" /></div>
+          <div class="md:col-span-2">
+            <label class="lbl">Hero Portrait Image URL (or Upload New)</label>
+            <div class="flex flex-wrap gap-2">
+              <input id="f_hero_image_url" class="inp flex-1" />
+              <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold cursor-pointer flex items-center">
+                Upload Photo
+                <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(event, 'f_hero_image_url')" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ABOUT -->
+      <section id="tab-about" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b pb-4">
+          <div>
+            <h2 class="text-lg font-bold">About & Biography</h2>
+            <p class="text-xs text-slate-500">Edit bio paragraphs (one per blank-line) and key highlights (one per line).</p>
+          </div>
+          <button onclick="saveSiteSettings('about')" class="px-5 py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">
+            Save Changes
+          </button>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="md:col-span-2"><label class="lbl">About Heading</label><input id="f_about_heading" class="inp" /></div>
+          <div class="md:col-span-2"><label class="lbl">About Summary</label><textarea id="f_about_summary" rows="2" class="inp"></textarea></div>
+          <div><label class="lbl">Left Stat 1 Value</label><input id="f_about_stat1_value" class="inp" /></div>
+          <div><label class="lbl">Left Stat 1 Label</label><input id="f_about_stat1_label" class="inp" /></div>
+          <div><label class="lbl">Left Stat 2 Value</label><input id="f_about_stat2_value" class="inp" /></div>
+          <div><label class="lbl">Left Stat 2 Label</label><input id="f_about_stat2_label" class="inp" /></div>
+          <div class="md:col-span-2">
+            <label class="lbl">Biography Paragraphs (separate paragraphs with an empty line)</label>
+            <textarea id="f_about_paragraphs" rows="7" class="inp"></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label class="lbl">Key Highlights (one bullet per line)</label>
+            <textarea id="f_about_highlights" rows="6" class="inp"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: STATS -->
+      <section id="tab-stats" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Add New Stat Card</h2>
+          <form onsubmit="addCollectionItem(event, 'stats_items')" class="grid md:grid-cols-5 gap-3">
+            <input name="display_text" placeholder="Text (e.g. National) or leave blank" class="inp" />
+            <input name="number_val" type="number" step="0.1" placeholder="Number (e.g. 28)" class="inp" />
+            <input name="suffix" placeholder="Suffix (e.g. + or Lakh+)" class="inp" />
+            <input name="label" required placeholder="Label (e.g. Years of Legacy)" class="inp" />
+            <input name="sublabel" placeholder="Sublabel (e.g. Across India)" class="inp" />
+            <input name="sort_order" type="number" value="10" placeholder="Order" class="inp" />
+            <button type="submit" class="md:col-span-5 py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">+ Add Stat</button>
+          </form>
+        </div>
+        <div id="list-stats_items" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB: TIMELINE -->
+      <section id="tab-timeline" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Add Timeline Milestone</h2>
+          <form onsubmit="addCollectionItem(event, 'timeline_items')" class="grid md:grid-cols-2 gap-3">
+            <input name="year" required placeholder="Year (e.g. 2025)" class="inp" />
+            <input name="badge" required placeholder="Badge (e.g. Presidential Honor)" class="inp" />
+            <input name="title" required placeholder="Title" class="inp" />
+            <input name="org" required placeholder="Organization" class="inp" />
+            <textarea name="description" required rows="2" placeholder="Description" class="inp md:col-span-2"></textarea>
+            <div class="flex items-center gap-4">
+              <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="featured" /> Featured (Gold Highlight)</label>
+              <input name="sort_order" type="number" value="1" class="inp w-24" placeholder="Order" />
+            </div>
+            <button type="submit" class="py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">+ Add Milestone</button>
+          </form>
+        </div>
+        <div id="list-timeline_items" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB: AWARDS -->
+      <section id="tab-awards" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Add New Award / Honour</h2>
+          <form onsubmit="addCollectionItem(event, 'awards')" class="grid md:grid-cols-2 gap-3">
+            <input name="year" required placeholder="Year (e.g. 2025)" class="inp" />
+            <input name="title" required placeholder="Award Title" class="inp" />
+            <input name="org" required placeholder="Organization / Ministry" class="inp" />
+            <input name="detail" required placeholder="Short Detail" class="inp" />
+            <div class="flex items-center gap-4">
+              <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="featured" /> Featured</label>
+              <input name="sort_order" type="number" value="1" class="inp w-24" placeholder="Order" />
+            </div>
+            <button type="submit" class="py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">+ Add Award</button>
+          </form>
+        </div>
+        <div id="list-awards" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB: PILLARS -->
+      <section id="tab-pillars" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Add Impact Pillar</h2>
+          <form onsubmit="addCollectionItem(event, 'pillars')" class="grid md:grid-cols-2 gap-3">
+            <input name="tag" required placeholder="Tag (e.g. Mentorship)" class="inp" />
+            <input name="title" required placeholder="Title (e.g. For Students)" class="inp" />
+            <div class="md:col-span-2 flex gap-2">
+              <input id="new_pillar_img" name="image_url" required placeholder="Image URL or upload →" class="inp flex-1" />
+              <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold cursor-pointer flex items-center">
+                Upload
+                <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(event, 'new_pillar_img')" />
+              </label>
+            </div>
+            <textarea name="description" required rows="2" placeholder="Description" class="inp md:col-span-2"></textarea>
+            <input name="sort_order" type="number" value="1" class="inp" placeholder="Order" />
+            <button type="submit" class="py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">+ Add Pillar</button>
+          </form>
+        </div>
+        <div id="list-pillars" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB: PUBLICATIONS -->
+      <section id="tab-publications" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Add Research Publication</h2>
+          <form onsubmit="addCollectionItem(event, 'publications')" class="grid md:grid-cols-2 gap-3">
+            <input name="title" required placeholder="Paper Title" class="inp md:col-span-2" />
+            <input name="journal" required placeholder="Journal / Conference Name" class="inp" />
+            <input name="issn" required placeholder="ISSN / ISBN" class="inp" />
+            <input name="year" required placeholder="Year (e.g. 2024)" class="inp" />
+            <select name="category" class="inp">
+              <option value="ecology">Ecology</option>
+              <option value="psychology">Psychology</option>
+              <option value="ict">ICT</option>
+              <option value="other">Other</option>
+            </select>
+            <input name="sort_order" type="number" value="1" class="inp" placeholder="Order" />
+            <button type="submit" class="py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">+ Add Publication</button>
+          </form>
+        </div>
+        <div id="list-publications" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB: GALLERY -->
+      <section id="tab-gallery" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Add Gallery Photo</h2>
+          <form onsubmit="addCollectionItem(event, 'gallery_photos')" class="grid md:grid-cols-2 gap-3">
+            <input name="title" required placeholder="Photo Title" class="inp" />
+            <select name="category" class="inp">
+              <option value="Awards">Awards</option>
+              <option value="Sainik School">Sainik School</option>
+              <option value="Training">Training</option>
+              <option value="Curriculum">Curriculum</option>
+              <option value="Leadership">Leadership</option>
+            </select>
+            <input name="date" placeholder="Date (e.g. September 2025)" class="inp" />
+            <input name="sort_order" type="number" value="1" placeholder="Order" class="inp" />
+            <div class="md:col-span-2 flex gap-2">
+              <input id="new_gallery_img" name="image_url" required placeholder="Image URL or upload →" class="inp flex-1" />
+              <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold cursor-pointer flex items-center">
+                Upload Photo
+                <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(event, 'new_gallery_img')" />
+              </label>
+            </div>
+            <textarea name="description" rows="2" placeholder="Photo Caption / Description" class="inp md:col-span-2"></textarea>
+            <button type="submit" class="md:col-span-2 py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">+ Add to Gallery</button>
+          </form>
+        </div>
+        <div id="list-gallery_photos" class="grid md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB: BLOG -->
+      <section id="tab-blog" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-lg font-bold mb-4">Publish New Article (Hindi / English)</h2>
+          <form onsubmit="addCollectionItem(event, 'blog_posts')" class="grid md:grid-cols-2 gap-3">
+            <input name="title" required placeholder="Article Title" class="inp md:col-span-2" />
+            <select name="language" class="inp">
+              <option value="Hindi">Hindi</option>
+              <option value="English">English</option>
+            </select>
+            <input name="category" required placeholder="Category (e.g. NEP 2020, Mentorship)" class="inp" />
+            <input name="published_at" type="date" required class="inp" />
+            <input name="read_time" placeholder="Read Time (e.g. 4 min read)" class="inp" />
+            <textarea name="excerpt" required rows="2" placeholder="Short Summary / Excerpt" class="inp md:col-span-2"></textarea>
+            <textarea name="content" required rows="6" placeholder="Full Article Content..." class="inp md:col-span-2"></textarea>
+            <button type="submit" class="md:col-span-2 py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">+ Publish Article</button>
+          </form>
+        </div>
+        <div id="list-blog_posts" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB: VIDEO & CONTACT -->
+      <section id="tab-contact" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b pb-4">
+          <div>
+            <h2 class="text-lg font-bold">Video, Section Headings & Contact Info</h2>
+            <p class="text-xs text-slate-500">Update YouTube embed link, phone, email, address, and footer.</p>
+          </div>
+          <button onclick="saveSiteSettings('contact')" class="px-5 py-2.5 rounded-xl bg-slate-900 text-amber-400 font-bold text-xs uppercase tracking-wider cursor-pointer">
+            Save Changes
+          </button>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="md:col-span-2"><label class="lbl">YouTube Embed URL (use /embed/VIDEO_ID)</label><input id="f_video_youtube_url" class="inp" /></div>
+          <div><label class="lbl">Video Section Heading</label><input id="f_video_heading" class="inp" /></div>
+          <div><label class="lbl">Video Badge Year</label><input id="f_video_badge_year" class="inp" /></div>
+          <div><label class="lbl">Contact Email</label><input id="f_contact_email" class="inp" /></div>
+          <div><label class="lbl">Contact Phone</label><input id="f_contact_phone" class="inp" /></div>
+          <div><label class="lbl">Office Name</label><input id="f_contact_office" class="inp" /></div>
+          <div><label class="lbl">Office Address</label><input id="f_contact_address" class="inp" /></div>
+          <div class="md:col-span-2"><label class="lbl">Google Maps URL</label><input id="f_contact_map_url" class="inp" /></div>
+          <div class="md:col-span-2"><label class="lbl">Footer Bio</label><textarea id="f_footer_bio" rows="2" class="inp"></textarea></div>
+          <div><label class="lbl">Footer Badge Text</label><input id="f_footer_badge" class="inp" /></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <style is:global>
+    .lbl { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 0.25rem; }
+    .inp { width: 100%; padding: 0.6rem 0.85rem; border-radius: 0.75rem; border: 1px solid #cbd5e1; font-size: 0.875rem; outline: none; background: #fff; }
+    .inp:focus { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2); }
+  </style>
+
+  <script is:inline define:vars={{ supabaseUrl, supabaseAnonKey }}>
+    let sb = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-2xl text-sm font-semibold text-white ${isError ? 'bg-red-600' : 'bg-emerald-600'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    async function init() {
+      if (!supabaseUrl || !supabaseAnonKey) {
+        document.getElementById('env-warning').classList.remove('hidden');
+        return;
+      }
+
+      sb = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+      const { data: { session } } = await sb.auth.getSession();
+
+      if (session) {
+        showDashboard(session.user);
+      } else {
+        document.getElementById('login-screen').classList.remove('hidden');
+      }
+
+      sb.auth.onAuthStateChange((_event, newSession) => {
+        if (newSession) {
+          showDashboard(newSession.user);
+        } else {
+          document.getElementById('dashboard-screen').classList.add('hidden');
+          document.getElementById('login-screen').classList.remove('hidden');
+        }
+      });
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-btn');
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      btn.textContent = 'Sign In to Dashboard';
+      btn.disabled = false;
+
+      if (error) showToast(error.message, true);
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await sb.auth.signOut();
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.remove('active');
+          b.classList.add('bg-white');
+        });
+        btn.classList.add('active');
+        btn.classList.remove('bg-white');
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+      });
+    });
+
+    async function showDashboard(user) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard-screen').classList.remove('hidden');
+      document.getElementById('user-email-badge').textContent = `Logged in as ${user.email}`;
+      await Promise.all([
+        loadSiteSettings(),
+        loadCollection('stats_items', 'sort_order', true),
+        loadCollection('timeline_items', 'sort_order', true),
+        loadCollection('awards', 'sort_order', true),
+        loadCollection('pillars', 'sort_order', true),
+        loadCollection('publications', 'sort_order', true),
+        loadCollection('gallery_photos', 'sort_order', true),
+        loadCollection('blog_posts', 'published_at', false),
+      ]);
+    }
+
+    const simpleSettingFields = [
+      'site_name', 'site_tagline', 'hero_pill', 'hero_title_line1', 'hero_title_highlight',
+      'hero_subtitle', 'hero_image_url', 'hero_portrait_title', 'hero_portrait_subtitle',
+      'hero_portrait_org', 'hero_cred_1', 'hero_cred_2', 'hero_cred_3',
+      'hero_badge_years', 'hero_badge_years_label', 'hero_badge_nda',
+      'about_heading', 'about_summary', 'about_stat1_value', 'about_stat1_label',
+      'about_stat2_value', 'about_stat2_label',
+      'video_youtube_url', 'video_heading', 'video_badge_year',
+      'contact_email', 'contact_phone', 'contact_office', 'contact_address',
+      'contact_map_url', 'footer_bio', 'footer_badge'
+    ];
+
+    async function loadSiteSettings() {
+      const { data, error } = await sb.from('site_settings').select('*').eq('id', 1).single();
+      if (error || !data) return;
+      simpleSettingFields.forEach((f) => {
+        const el = document.getElementById(`f_${f}`);
+        if (el && data[f] !== undefined && data[f] !== null) el.value = data[f];
+      });
+      if (Array.isArray(data.about_paragraphs)) {
+        document.getElementById('f_about_paragraphs').value = data.about_paragraphs.join('\n\n');
+      }
+      if (Array.isArray(data.about_highlights)) {
+        document.getElementById('f_about_highlights').value = data.about_highlights.join('\n');
+      }
+    }
+
+    window.saveSiteSettings = async function () {
+      const payload = { id: 1, updated_at: new Date().toISOString() };
+      simpleSettingFields.forEach((f) => {
+        const el = document.getElementById(`f_${f}`);
+        if (el) payload[f] = el.value;
+      });
+      payload.about_paragraphs = document.getElementById('f_about_paragraphs').value
+        .split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+      payload.about_highlights = document.getElementById('f_about_highlights').value
+        .split('\n').map((s) => s.trim()).filter(Boolean);
+
+      const { error } = await sb.from('site_settings').upsert(payload);
+      if (error) showToast('Save failed: ' + error.message, true);
+      else showToast('Saved! Changes are now live on website.');
+    };
+
+    window.uploadImageToInput = async function (event, targetInputId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      showToast('Uploading image...');
+      const ext = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await sb.storage.from('portfolio-media').upload(fileName, file);
+      if (error) {
+        showToast('Upload failed: ' + error.message, true);
+        return;
+      }
+      const { data } = sb.storage.from('portfolio-media').getPublicUrl(fileName);
+      document.getElementById(targetInputId).value = data.publicUrl;
+      showToast('Photo uploaded! Click Save/Add to publish.');
+    };
+
+    async function loadCollection(table, orderBy = 'sort_order', ascending = true) {
+      const { data, error } = await sb.from(table).select('*').order(orderBy, { ascending });
+      const container = document.getElementById(`list-${table}`);
+      if (!container) return;
+      if (error) {
+        container.innerHTML = `<p class="text-sm text-red-500">Error loading ${table}: ${error.message}</p>`;
+        return;
+      }
+      if (!data || data.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-400">No items yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = data.map((item) => {
+        const title = item.title || item.label || 'Item';
+        const sub = item.org || item.journal || item.category || item.sublabel || '';
+        const meta = item.year || item.date || item.published_at || '';
+        const imgHtml = item.image_url
+          ? `<img src="${item.image_url}" class="w-full h-36 object-cover rounded-xl mb-3 bg-slate-100" />`
+          : '';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              ${imgHtml}
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-bold text-slate-900 text-sm">${title}</h3>
+                ${meta ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">${meta}</span>` : ''}
+              </div>
+              ${sub ? `<p class="text-xs text-slate-500 mt-1">${sub}</p>` : ''}
+              ${item.description || item.detail || item.excerpt ? `<p class="text-xs text-slate-600 mt-2 line-clamp-2">${item.description || item.detail || item.excerpt}</p>` : ''}
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button onclick="deleteCollectionItem('${table}', ${item.id})" class="px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold cursor-pointer">
+                Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.addCollectionItem = async function (event, table) {
+      event.preventDefault();
+      const form = event.target;
+      const fd = new FormData(form);
+      const payload = {};
+      for (const [k, v] of fd.entries()) {
+        if (v === '' && (k === 'number_val' || k === 'display_text')) {
+          payload[k] = null;
+        } else if (k === 'sort_order' || k === 'number_val') {
+          payload[k] = Number(v);
+        } else {
+          payload[k] = v;
+        }
+      }
+      if (form.querySelector('input[name="featured"]')) {
+        payload.featured = form.querySelector('input[name="featured"]').checked;
+      }
+
+      const { error } = await sb.from(table).insert([payload]);
+      if (error) {
+        showToast('Error: ' + error.message, true);
+        return;
+      }
+      form.reset();
+      showToast('Added! Live on website.');
+      await loadCollection(table, table === 'blog_posts' ? 'published_at' : 'sort_order', table !== 'blog_posts');
+    };
+
+    window.deleteCollectionItem = async function (table, id) {
+      if (!confirm('Are you sure you want to delete this item?')) return;
+      const { error } = await sb.from(table).delete().eq('id', id);
+      if (error) {
+        showToast('Delete failed: ' + error.message, true);
+        return;
+      }
+      showToast('Deleted.');
+      await loadCollection(table, table === 'blog_posts' ? 'published_at' : 'sort_order', table !== 'blog_posts');
+    };
+
+    init();
+  </script>
+</body>
+</html>
