@@ -143,8 +143,6 @@ const contactInfo = [
 
             <form 
               id="contactForm"
-              action="https://formspree.io/f/xyzabc123" 
-              method="POST"
               class="space-y-6"
             >
               <!-- Name + Email -->
@@ -241,14 +239,15 @@ const contactInfo = [
 
               <!-- Submit -->
               <button 
+                id="contactSubmitBtn"
                 type="submit"
                 class="group w-full md:w-auto inline-flex items-center justify-center gap-3 
                        px-8 py-4 rounded-full
                        bg-gradient-to-r from-gold-500 to-gold-600
                        text-navy-900 font-semibold text-sm uppercase tracking-wider
                        hover:shadow-2xl hover:shadow-gold-500/30 
-                       transition-all duration-300 hover:-translate-y-0.5">
-                Send Message
+                       transition-all duration-300 hover:-translate-y-0.5 cursor-pointer">
+                <span id="contactSubmitText">Send Message</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" 
                      fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                      class="group-hover:translate-x-1 transition-transform">
@@ -256,14 +255,50 @@ const contactInfo = [
                 </svg>
               </button>
 
-              <!-- Note -->
-              <p class="text-xs text-slate-500 text-center md:text-left pt-2">
-                📧 Form is currently in preview mode. For urgent inquiries, please email directly at 
-                <a href="mailto:dkpramodkumar@gmail.com" class="text-royal-500 hover:underline font-medium">
-                  dkpramodkumar@gmail.com
-                </a>
-              </p>
+              <div id="contactFeedback" class="hidden rounded-xl px-4 py-3 text-sm font-medium"></div>
             </form>
+
+            <script is:inline>
+              const contactForm = document.getElementById('contactForm');
+              const contactBtn = document.getElementById('contactSubmitBtn');
+              const contactBtnText = document.getElementById('contactSubmitText');
+              const contactFeedback = document.getElementById('contactFeedback');
+
+              contactForm?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                contactBtn.disabled = true;
+                contactBtnText.textContent = 'Sending...';
+                contactFeedback.classList.add('hidden');
+
+                const payload = {
+                  name: contactForm.name.value,
+                  email: contactForm.email.value,
+                  subject: contactForm.subject.value,
+                  purpose: contactForm.purpose.value,
+                  message: contactForm.message.value,
+                };
+
+                try {
+                  const res = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                  });
+                  const data = await res.json();
+                  if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to send');
+
+                  contactForm.reset();
+                  contactFeedback.textContent = 'Thank you! Your message has been sent successfully.';
+                  contactFeedback.className = 'rounded-xl px-4 py-3 text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+                } catch (err) {
+                  contactFeedback.textContent = err.message || 'Could not send message. Please try again.';
+                  contactFeedback.className = 'rounded-xl px-4 py-3 text-sm font-medium bg-red-50 text-red-700 border border-red-200';
+                } finally {
+                  contactBtn.disabled = false;
+                  contactBtnText.textContent = 'Send Message';
+                }
+              });
+            </script>
           </div>
         </div>
 
